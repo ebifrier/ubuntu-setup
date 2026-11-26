@@ -102,8 +102,10 @@ writable_roots = [
         skills = self.home / ".agents/skills"
         (skills / "my-own-skill").mkdir(parents=True)
         (skills / "my-own-skill/SKILL.md").write_text("mine\n")
+        (skills / "docker-compose-ops").mkdir()
+        (skills / "docker-compose-ops/stale.md").write_text("old\n")
         (skills / "git-workflow").mkdir()
-        (skills / "git-workflow/stale.md").write_text("old\n")
+        (skills / "git-workflow/SKILL.md").write_text("retired\n")
         env = dict(os.environ, USER="alice", HOME=str(self.base / "wrong-home"),
                    CODEX_HOME=str(self.codex), TEST_USER_HOME=str(self.home),
                    TEST_CODEX_DIR=str(self.codex), PATH=f"{binaries}:/usr/bin:/bin")
@@ -122,7 +124,8 @@ writable_roots = [
             self.assertEqual((skills / skill.name / "SKILL.md").read_text(),
                              (skill / "SKILL.md").read_text())
         self.assertEqual((skills / "my-own-skill/SKILL.md").read_text(), "mine\n")
-        self.assertFalse((skills / "git-workflow/stale.md").exists())
+        self.assertFalse((skills / "docker-compose-ops/stale.md").exists())
+        self.assertFalse((skills / "git-workflow").exists())
 
 
 if __name__ == "__main__":

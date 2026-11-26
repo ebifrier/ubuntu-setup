@@ -337,15 +337,19 @@ RTK 本体は先に `install-rtk.sh` で入れておく。
 
 `agent-skills/` の skill を `<ホーム>/.agents/skills` (Codex のユーザースキル置き場) に
 コピーする。自分で置いた skill は残し、リポジトリにある名前のものだけ入れ替える。
+リポジトリから外した skill (git-workflow / frontend-patterns / security-review /
+e2e-testing / github-ops / postgres-patterns) は残っていれば消す。
 管理ポリシーで制限されている権限はこの設定では拡張できない。
 自動レビューは対応する Codex で利用できる。sudo のパスワード認証は別途必要なので、
 依存パッケージの導入時は通常のターミナルで実行する。
 
 ### install-claude-config.sh
 
-`.claude/` 以下 (CLAUDE.md / settings.json / rules / skills / scripts) と
+`.claude/` 以下 (CLAUDE.md / settings.json / skills / scripts) と
 `agent-skills/` を `$HOME/.claude` に配置する。セッション履歴・キャッシュ・認証情報は含めていない。
 `skills/synced` (claude.ai のアカウントから同期されるスキル) は消さずに残す。
+以前配っていた `rules/context7.md` は context7 MCP の instructions と
+`context7-mcp` skill に中身が被るので廃止した。残っていれば消す。
 `settings.json` は既存のものにリポジトリ側を重ねてマージする
 (キーが被ればリポジトリ側が勝ち、配列は丸ごと置き換わる)。
 
@@ -360,15 +364,16 @@ RTK 本体は先に `install-rtk.sh` で入れておく。
 install/install-claude-config.sh
 ```
 
-プラグイン (claude-plugins-official) は `settings.json` の
-`enabledPlugins` / `extraKnownMarketplaces` を見て claude 起動時に自動で取得される。
-context7 MCP は `claude mcp add --scope user` で登録する (登録済みなら何もしない)。
+プラグインは入れない。context7 MCP は `claude mcp add --scope user` で登録する (登録済みなら何もしない)。
 context7 の API キーが要るときは `settings.json` の `env` に足す
 (キー自体はリポジトリに置かないこと)。
 
-以前使っていた joseki プラグインは廃止した。必要な skill は `agent-skills/` と
-`.claude/skills/` に移してある。このスクリプトは joseki が残っていれば
-アンインストールし、マーケットプレイスの登録と `settings.json` の項目も消す。
+以前入れていたプラグイン (joseki / superpowers / typescript-lsp / frontend-design /
+feature-dev / commit-commands) は廃止した。joseki の skill の一部は `agent-skills/` と
+`.claude/skills/` に移してある。このスクリプトはこれらが残っていればアンインストールし、
+`settings.json` の `enabledPlugins` からも消す。joseki のマーケットプレイスと、
+claude-plugins-official のプラグインを自分で有効にしていなければ
+`extraKnownMarketplaces` の claude-plugins-official の登録も消す。
 
 ### lib/common.sh
 

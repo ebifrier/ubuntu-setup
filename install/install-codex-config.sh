@@ -38,6 +38,11 @@ fi
 # 利用者が自分で置いた skill は残し、リポジトリにある名前のものだけ入れ替える。
 SKILLS_DIR="$USER_HOME/.agents/skills"
 mkdir -p "$SKILLS_DIR"
+# リポジトリから外した skill は名前を挙げて消す。
+for _name in git-workflow frontend-patterns security-review e2e-testing github-ops \
+    postgres-patterns; do
+    rm -rf "${SKILLS_DIR:?}/$_name"
+done
 for _skill in "$ROOT_DIR"/agent-skills/*/; do
     _name=$(basename "$_skill")
     rm -rf "${SKILLS_DIR:?}/$_name"
