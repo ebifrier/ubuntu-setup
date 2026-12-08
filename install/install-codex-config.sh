@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# $USER の Codex 開発用設定・RTK の共通指示・agent-skills を配置する。
+# $USER の Codex 開発用設定・RTK と INPUT.md の共通指示・agent-skills を配置する。
 # codex / rtk 本体は install-codex.sh / install-rtk.sh で入れておくこと。
 #
 set -e
@@ -53,11 +53,20 @@ done
 # RTK のグローバル初期化にも同じユーザーと CODEX_HOME を渡す。
 HOME="$USER_HOME" CODEX_HOME="$CODEX_DIR" rtk init --codex --global
 
+# Claude と共通の指示 (音声入力の補正など)。RTK.md と同じく AGENTS.md から参照する。
+cp -f "$ROOT_DIR/config/INPUT.md" "$CODEX_DIR/"
+AGENTS="$CODEX_DIR/AGENTS.md"
+grep -qxF "@$CODEX_DIR/INPUT.md" "$AGENTS" 2>/dev/null ||
+    printf '@%s/INPUT.md\n' "$CODEX_DIR" >> "$AGENTS"
+
 # override があると AGENTS.md は読まれないため、そちらにも参照を追加する。
 OVERRIDE="$CODEX_DIR/AGENTS.override.md"
-if [ -s "$OVERRIDE" ] && ! grep -qxF "@$CODEX_DIR/RTK.md" "$OVERRIDE"; then
-    [ -e "$OVERRIDE.bak" ] || cp -p "$OVERRIDE" "$OVERRIDE.bak"
-    printf '\n@%s/RTK.md\n' "$CODEX_DIR" >> "$OVERRIDE"
+if [ -s "$OVERRIDE" ]; then
+    for _file in RTK.md INPUT.md; do
+        grep -qxF "@$CODEX_DIR/$_file" "$OVERRIDE" && continue
+        [ -e "$OVERRIDE.bak" ] || cp -p "$OVERRIDE" "$OVERRIDE.bak"
+        printf '\n@%s/%s\n' "$CODEX_DIR" "$_file" >> "$OVERRIDE"
+    done
 fi
 
 log "$CODEX_DIR に Codex の開発用設定を配置した。"

@@ -115,6 +115,11 @@ writable_roots = [
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue((self.codex / "rtk-called").exists())
         self.assertEqual(override.read_text().count(f"@{self.codex}/RTK.md"), 1)
+        self.assertEqual(override.read_text().count(f"@{self.codex}/INPUT.md"), 1)
+        self.assertEqual((self.codex / "AGENTS.md").read_text().count(
+            f"@{self.codex}/INPUT.md"), 1)
+        self.assertEqual((self.codex / "INPUT.md").read_text(),
+                         (ROOT / "config/INPUT.md").read_text())
         self.assertEqual(override.with_name("AGENTS.override.md.bak").read_text(),
                          "Keep my instructions.\n")
         roots = tomlkit.parse(self.config.read_text())["sandbox_workspace_write"]["writable_roots"]

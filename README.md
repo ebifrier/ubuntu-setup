@@ -335,6 +335,10 @@ RTK 本体は先に `install-rtk.sh` で入れておく。
 空でない `AGENTS.override.md` がある場合は、初回の内容を `.bak` に残して
 そちらにも RTK の参照を追加する。
 
+`config/INPUT.md` (音声入力の誤変換を文脈から補正する、などの Claude と共通の指示) を
+`<CODEX_HOME>/INPUT.md` にコピーし、`AGENTS.md` (と空でない `AGENTS.override.md`) に
+`@<CODEX_HOME>/INPUT.md` の参照を足す。
+
 `agent-skills/` の skill を `<ホーム>/.agents/skills` (Codex のユーザースキル置き場) に
 コピーする。自分で置いた skill は残し、リポジトリにある名前のものだけ入れ替える。
 リポジトリから外した skill (git-workflow / frontend-patterns / security-review /
@@ -346,7 +350,8 @@ e2e-testing / github-ops / postgres-patterns) は残っていれば消す。
 ### install-claude-config.sh
 
 `.claude/` 以下 (CLAUDE.md / settings.json / skills / scripts) と
-`agent-skills/` を `$HOME/.claude` に配置する。セッション履歴・キャッシュ・認証情報は含めていない。
+`agent-skills/`、Codex と共通の指示 `config/INPUT.md` を `$HOME/.claude` に配置する
+(`CLAUDE.md` から `@INPUT.md` で読み込む)。セッション履歴・キャッシュ・認証情報は含めていない。
 `skills/synced` (claude.ai のアカウントから同期されるスキル) は消さずに残す。
 以前配っていた `rules/context7.md` は context7 MCP の instructions と
 `context7-mcp` skill に中身が被るので廃止した。残っていれば消す。

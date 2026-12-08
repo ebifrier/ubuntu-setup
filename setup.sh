@@ -28,7 +28,7 @@ pnpm:install-pnpm.sh:pnpm + Node.js (LTS)
 claude:install-claude.sh:Claude Code
 rtk:install-rtk.sh:rtk (Claude Code / Codex のトークン削減プロキシ)
 codex:install-codex.sh:Codex CLI (OpenAI)
-codex-config:install-codex-config.sh:Codex の開発用権限と RTK の共通指示
+codex-config:install-codex-config.sh:Codex の開発用権限と RTK・INPUT.md の共通指示
 claude-config:install-claude-config.sh:.claude 設定の配置
 '
 
