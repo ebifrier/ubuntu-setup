@@ -91,7 +91,7 @@ writable_roots = [
         # スタブでアカウント DB と RTK を隔離し、sudo / 実ユーザーの設定には触れない。
         scripts = {
             "getent": '#!/bin/sh\n[ "$1" = passwd ] && [ "$2" = alice ] || exit 1\nprintf "alice:x:1234:1234::%s:/bin/sh\\n" "$TEST_USER_HOME"\n',
-            "rtk": '#!/bin/sh\n[ "$*" = "init --codex --global" ] || exit 1\n[ "$HOME" = "$TEST_USER_HOME" ] || exit 1\n[ "$CODEX_HOME" = "$TEST_CODEX_DIR" ] || exit 1\nprintf "rtk initialized\\n" > "$CODEX_HOME/rtk-called"\n',
+            "rtk": '#!/bin/sh\n[ "$*" = "init --codex --global" ] || exit 1\n[ "$HOME" = "$TEST_USER_HOME" ] || exit 1\n[ "$CODEX_HOME" = "$TEST_CODEX_DIR" ] || exit 1\nprintf "<!-- rtk-owned: stub -->\\n\\n# Command output\\n" > "$CODEX_HOME/RTK.md"\ngrep -qxF "@$CODEX_HOME/RTK.md" "$CODEX_HOME/AGENTS.md" || printf "@%s/RTK.md\\n" "$CODEX_HOME" >> "$CODEX_HOME/AGENTS.md"\n',
         }
         for name, content in scripts.items():
             path = binaries / name
@@ -99,6 +99,10 @@ writable_roots = [
             path.chmod(0o755)
         override = self.codex / "AGENTS.override.md"
         override.write_text("Keep my instructions.\n")
+        # RTK.md / INPUT.md の参照は、本文の埋め込みに置き換わる。
+        agents = self.codex / "AGENTS.md"
+        agents.write_text(f"@{self.codex}/RTK.md\n@{self.codex}/INPUT.md\n\nMy own rule.\n")
+        (self.codex / "INPUT.md").write_text("old\n")
         skills = self.home / ".agents/skills"
         (skills / "my-own-skill").mkdir(parents=True)
         (skills / "my-own-skill/SKILL.md").write_text("mine\n")
@@ -109,17 +113,22 @@ writable_roots = [
         env = dict(os.environ, USER="alice", HOME=str(self.base / "wrong-home"),
                    CODEX_HOME=str(self.codex), TEST_USER_HOME=str(self.home),
                    TEST_CODEX_DIR=str(self.codex), PATH=f"{binaries}:/usr/bin:/bin")
+        outputs = []
         for _ in range(2):
             result = subprocess.run([str(ROOT / "setup.sh"), "codex-config"], env=env,
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertTrue((self.codex / "rtk-called").exists())
-        self.assertEqual(override.read_text().count(f"@{self.codex}/RTK.md"), 1)
-        self.assertEqual(override.read_text().count(f"@{self.codex}/INPUT.md"), 1)
-        self.assertEqual((self.codex / "AGENTS.md").read_text().count(
-            f"@{self.codex}/INPUT.md"), 1)
-        self.assertEqual((self.codex / "INPUT.md").read_text(),
-                         (ROOT / "config/INPUT.md").read_text())
+            outputs.append((agents.read_text(), override.read_text()))
+        self.assertEqual(outputs[0], outputs[1])
+        for text in outputs[1]:
+            for name in ("INPUT.md",):
+                self.assertEqual(text.count((ROOT / "config" / name).read_text()), 1)
+            self.assertEqual(text.count("# Command output\n"), 1)
+            self.assertNotIn("rtk-owned", text)
+            self.assertNotIn(f"@{self.codex}/", text)
+        self.assertIn("My own rule.\n", outputs[1][0])
+        self.assertTrue(outputs[1][1].startswith("Keep my instructions.\n"))
+        self.assertFalse((self.codex / "INPUT.md").exists())
         self.assertEqual(override.with_name("AGENTS.override.md.bak").read_text(),
                          "Keep my instructions.\n")
         roots = tomlkit.parse(self.config.read_text())["sandbox_workspace_write"]["writable_roots"]

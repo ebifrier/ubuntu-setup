@@ -9,7 +9,7 @@
 # Claude Code からは .claude/settings.json の PreToolUse フック
 # (rtk 本体の `rtk hook claude`) 経由で呼ばれる。登録は
 # install-claude-config.sh が配置する settings.json に入っている。
-# Codex では install-codex-config.sh が AGENTS.md / RTK.md を初期化する。
+# Codex では install-codex-config.sh がフックと AGENTS.md を設定する。
 #
 set -e
 

@@ -238,3 +238,48 @@ esac
 export PATH
 BLOCK
 }
+
+# ------------------------------------------------------- エージェントの共通指示
+
+# CLAUDE.md / AGENTS.md に、共通指示の本文をマーカー行で囲んで書き込む。
+#
+#   write_instructions "$HOME/.claude/CLAUDE.md" config/RTK.md config/INPUT.md
+#
+# Codex は @ の参照を展開せず、ファイルを読むかどうかがモデル任せになるので、
+# 参照にせず本文を入れる。Claude も同じ形にそろえる。
+# 再実行しても重複せず、マーカーの外に自分で書いた行は残る。
+# 以前の版や rtk init が足した RTK.md / INPUT.md への参照は消す。
+write_instructions() {
+    _dest=$1
+    shift
+    _begin='<!-- >>> ubuntu-setup: instructions >>> -->'
+    _end='<!-- <<< ubuntu-setup: instructions <<< -->'
+    _dir=$(dirname "$_dest")
+
+    _tmp=$(mktemp)
+    if [ -f "$_dest" ]; then
+        awk -v b="$_begin" -v e="$_end" -v dir="$_dir" '
+            $0 == b { skip = 1; next }
+            $0 == e { skip = 0; next }
+            skip { next }
+            $0 == "@RTK.md" || $0 == "@" dir "/RTK.md" { next }
+            $0 == "@INPUT.md" || $0 == "@" dir "/INPUT.md" { next }
+            !n && $0 !~ /[^[:space:]]/ { next }
+            { line[++n] = $0; if ($0 ~ /[^[:space:]]/) last = n }
+            END { for (i = 1; i <= last; i++) print line[i]; if (last) print "" }
+        ' "$_dest" > "$_tmp"
+    fi
+    {
+        printf '%s\n' "$_begin"
+        _sep=
+        for _src in "$@"; do
+            printf '%s' "$_sep"
+            cat "$_src"
+            _sep='
+'
+        done
+        printf '%s\n' "$_end"
+    } >> "$_tmp"
+    cat "$_tmp" > "$_dest"
+    rm -f "$_tmp"
+}

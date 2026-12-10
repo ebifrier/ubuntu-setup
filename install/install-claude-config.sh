@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# .claude 以下の設定と agent-skills を $HOME/.claude に配置する。
+# .claude 以下の設定・共通指示 (CLAUDE.md)・agent-skills を $HOME/.claude に配置する。
 # claude 本体は install-claude.sh で入れておくこと。
 #
 set -e
@@ -47,10 +47,11 @@ if [ -n "$HAS_CLAUDE" ]; then
     fi
 fi
 
-# 設定ファイル。セッション履歴やキャッシュは持ち込まない。
-cp -f "$SRC/CLAUDE.md" "$SRC/RTK.md" "$DEST/"
-# Codex と共通の指示。CLAUDE.md から @INPUT.md で読み込む。
-cp -f "$ROOT_DIR/config/INPUT.md" "$DEST/"
+# 共通指示は CLAUDE.md 1 つにまとめる。INPUT.md は Codex と共通。
+write_instructions "$DEST/CLAUDE.md" \
+    "$ROOT_DIR/config/RTK.md" "$ROOT_DIR/config/INPUT.md"
+# 以前は別ファイルで配って @ で参照していた。
+rm -f "$DEST/RTK.md" "$DEST/INPUT.md"
 
 # settings.json は claude 側でも書き足される (autoMode, modelSettings など) ので、
 # 既存のものにリポジトリ側を重ねる。キーが被ればリポジトリ側が勝つ。

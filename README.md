@@ -271,9 +271,8 @@ Claude Code からは `settings.json` の `PreToolUse` フック (`rtk hook clau
 サブコマンドで、登録は `install-claude-config.sh` が配置する `settings.json`
 に入っているので、rtk 単体で入れただけでは有効にならない。
 
-Codex では `install-codex-config.sh` が `rtk init --codex --global` を実行して
-`AGENTS.md` / `RTK.md` を配置する。コマンドに `rtk` を付けるよう共通指示で
-指定する方式で、Claude のようなフックによる強制的な書き換えではない。
+Codex では `install-codex-config.sh` が `rtk init --codex --global` を実行して、
+同じ働きの `PreToolUse` フック (`rtk hook codex`) を `hooks.json` に登録する。
 
 削減量は `rtk gain` で見られる。
 
@@ -330,14 +329,11 @@ TOML の処理には apt の `python3-tomlkit` を使い、無い場合は自動
 不正な TOML は書き換えずに停止する。
 
 RTK 本体は先に `install-rtk.sh` で入れておく。
-`rtk init --codex --global` で同じ設定先に共通指示を配置し、既存の `AGENTS.md`
-に指示を追加する。反映は次回の Codex 起動から。
-空でない `AGENTS.override.md` がある場合は、初回の内容を `.bak` に残して
-そちらにも RTK の参照を追加する。
+`rtk init --codex --global` で同じ設定先にフックと `RTK.md` を配置する。
 
-`config/INPUT.md` (音声入力の誤変換を文脈から補正する、などの Claude と共通の指示) を
-`<CODEX_HOME>/INPUT.md` にコピーし、`AGENTS.md` (と空でない `AGENTS.override.md`) に
-`@<CODEX_HOME>/INPUT.md` の参照を足す。
+共通指示は `AGENTS.md` 1 つにまとめる (仕組みは「エージェントの共通指示」)。
+空でない `AGENTS.override.md` がある場合は、初回の内容を `.bak` に残して
+そちらにも同じ指示を書き込む。反映は次回の Codex 起動から。
 
 `agent-skills/` の skill を `<ホーム>/.agents/skills` (Codex のユーザースキル置き場) に
 コピーする。自分で置いた skill は残し、リポジトリにある名前のものだけ入れ替える。
@@ -349,9 +345,9 @@ e2e-testing / github-ops / postgres-patterns) は残っていれば消す。
 
 ### install-claude-config.sh
 
-`.claude/` 以下 (CLAUDE.md / settings.json / skills / scripts) と
-`agent-skills/`、Codex と共通の指示 `config/INPUT.md` を `$HOME/.claude` に配置する
-(`CLAUDE.md` から `@INPUT.md` で読み込む)。セッション履歴・キャッシュ・認証情報は含めていない。
+`.claude/` 以下 (settings.json / skills / scripts) と `agent-skills/` を
+`$HOME/.claude` に配置し、共通指示を `CLAUDE.md` 1 つにまとめる
+(仕組みは「エージェントの共通指示」)。セッション履歴・キャッシュ・認証情報は含めていない。
 `skills/synced` (claude.ai のアカウントから同期されるスキル) は消さずに残す。
 以前配っていた `rules/context7.md` は context7 MCP の instructions と
 `context7-mcp` skill に中身が被るので廃止した。残っていれば消す。
@@ -379,6 +375,21 @@ feature-dev / commit-commands) は廃止した。joseki の skill の一部は `
 `settings.json` の `enabledPlugins` からも消す。joseki のマーケットプレイスと、
 claude-plugins-official のプラグインを自分で有効にしていなければ
 `extraKnownMarketplaces` の claude-plugins-official の登録も消す。
+
+### エージェントの共通指示
+
+全プロジェクト共通の指示を、Claude は `~/.claude/CLAUDE.md`、Codex は `~/.codex/AGENTS.md` の
+1 ファイルにまとめて書き込む。どちらも次の順に本文を並べる。
+
+| 内容 | Claude | Codex |
+| --- | --- | --- |
+| RTK の使い方 | `config/RTK.md` | `rtk init` が作る `<CODEX_HOME>/RTK.md` |
+| 音声入力の誤変換の補正 | `config/INPUT.md` | 同じ |
+
+Codex は `@` の参照を展開せず、参照だけでは読まれないことがあるので、本文を入れる。
+本文はマーカー行で囲み、流し直すとその中だけが差し替わる (外に自分で書いた行は残る)。
+直すときは `config/` の側を編集して `./setup.sh codex-config claude-config` を流す。
+以前の版が足した `@RTK.md`・`@INPUT.md` の参照と、配っていたファイルは消す。
 
 ### lib/common.sh
 
@@ -439,6 +450,7 @@ install/install-*.sh  # ステップごとの本体
 lib/common.sh         # 共通処理 (メッセージ / apt / .bashrc)
 config/               # 配置するもの
   .tmux.conf                             # -> $HOME
+  RTK.md, INPUT.md                       # 共通指示 -> ~/.claude/CLAUDE.md, ~/.codex/AGENTS.md
 .claude/              # -> ~/.claude (このリポジトリ自身の設定も兼ねる)
   skills/                                # Claude 専用の skill (codex-review)
 agent-skills/         # Claude / Codex 共通の skill -> ~/.claude/skills, ~/.agents/skills
