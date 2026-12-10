@@ -47,9 +47,9 @@ if [ -n "$HAS_CLAUDE" ]; then
     fi
 fi
 
-# 共通指示は CLAUDE.md 1 つにまとめる。INPUT.md は Codex と共通。
+# 共通指示は CLAUDE.md 1 つにまとめる。INPUT.md と WORKFLOW.md は Codex と共通。
 write_instructions "$DEST/CLAUDE.md" \
-    "$ROOT_DIR/config/RTK.md" "$ROOT_DIR/config/INPUT.md"
+    "$ROOT_DIR/config/RTK.md" "$ROOT_DIR/config/INPUT.md" "$ROOT_DIR/config/WORKFLOW.md"
 # 以前は別ファイルで配って @ で参照していた。
 rm -f "$DEST/RTK.md" "$DEST/INPUT.md"
 

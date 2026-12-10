@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# $USER の Codex 開発用設定・共通指示 (AGENTS.md)・agent-skills を配置する。
+# $USER の Codex 開発用設定・共通指示 (RTK / INPUT.md / WORKFLOW.md)・agent-skills を配置する。
 # codex / rtk 本体は install-codex.sh / install-rtk.sh で入れておくこと。
 #
 set -e
@@ -53,11 +53,11 @@ done
 # RTK のグローバル初期化にも同じユーザーと CODEX_HOME を渡す。
 HOME="$USER_HOME" CODEX_HOME="$CODEX_DIR" rtk init --codex --global
 
-# 共通指示は AGENTS.md 1 つにまとめる。INPUT.md は Claude と共通。
+# 共通指示は AGENTS.md 1 つにまとめる。INPUT.md と WORKFLOW.md は Claude と共通。
 # RTK の説明は rtk が書いたものから、管理用のコメント行と先頭の空行を除いて使う。
 RTK_BODY=$(mktemp)
 sed -e '/^<!-- rtk-owned/d' "$CODEX_DIR/RTK.md" | sed -e '/./,$!d' > "$RTK_BODY"
-set -- "$RTK_BODY" "$ROOT_DIR/config/INPUT.md"
+set -- "$RTK_BODY" "$ROOT_DIR/config/INPUT.md" "$ROOT_DIR/config/WORKFLOW.md"
 write_instructions "$CODEX_DIR/AGENTS.md" "$@"
 
 # override があると AGENTS.md は読まれないため、そちらにも同じ指示を入れる。

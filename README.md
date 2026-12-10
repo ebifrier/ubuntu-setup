@@ -385,6 +385,7 @@ claude-plugins-official のプラグインを自分で有効にしていなけ�
 | --- | --- | --- |
 | RTK の使い方 | `config/RTK.md` | `rtk init` が作る `<CODEX_HOME>/RTK.md` |
 | 音声入力の誤変換の補正 | `config/INPUT.md` | 同じ |
+| 作業の進め方 | `config/WORKFLOW.md` | 同じ |
 
 Codex は `@` の参照を展開せず、参照だけでは読まれないことがあるので、本文を入れる。
 本文はマーカー行で囲み、流し直すとその中だけが差し替わる (外に自分で書いた行は残る)。
@@ -450,7 +451,7 @@ install/install-*.sh  # ステップごとの本体
 lib/common.sh         # 共通処理 (メッセージ / apt / .bashrc)
 config/               # 配置するもの
   .tmux.conf                             # -> $HOME
-  RTK.md, INPUT.md                       # 共通指示 -> ~/.claude/CLAUDE.md, ~/.codex/AGENTS.md
+  RTK.md, INPUT.md, WORKFLOW.md          # 共通指示 -> ~/.claude/CLAUDE.md, ~/.codex/AGENTS.md
 .claude/              # -> ~/.claude (このリポジトリ自身の設定も兼ねる)
   skills/                                # Claude 専用の skill (codex-review)
 agent-skills/         # Claude / Codex 共通の skill -> ~/.claude/skills, ~/.agents/skills
