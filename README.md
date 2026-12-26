@@ -398,6 +398,10 @@ Antigravity 本体のインストールや RTK フックの登録は行わない
 main への合流は毎回明示指示を待ち、プロジェクトの基準で直接・PR自動・PR手動を選ぶ。
 基準がなければ PR手動にする。
 
+Claude と Codex に共通の [cross-review](agent-skills/cross-review/SKILL.md) を配る。
+レビュー役は Codex で実装したら Claude、Claude で実装したら Codex とし、
+`--by claude`、`--by codex`、`--by agy` で明示できる。選んだ CLI のインストールと認証が必要。
+
 正本を編集したら `./setup.sh codex-config claude-config antigravity-config` で再配置する
 (Claude と Codex は設定や skill も更新する)。
 マーカー内の本文を差し替え、外に書いた利用者の指示は残す。
