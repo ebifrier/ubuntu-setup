@@ -141,9 +141,9 @@ def save(d, state):
     tmp.replace(path)
 
 
-def git(root, *args):
+def git(root, *args, errors="strict"):
     return subprocess.run(["git", "-C", str(root), *args], check=True,
-                          capture_output=True, text=True).stdout.strip()
+                          capture_output=True, encoding="utf-8", errors=errors).stdout.strip()
 
 
 def target_text(target):
@@ -162,13 +162,15 @@ def reviewer(state):
 
 def target_diff(root, target):
     """対象の差分の全文と、未追跡ファイルの一覧を返す。"""
+    # 差分には複数の文字コードが混在するため、表示用の差分だけ解読不能なバイトを置換する。
     if target["kind"] == "commit":
-        return git(root, "show", target["ref"]), []
+        return git(root, "show", target["ref"], errors="replace"), []
     ref = "HEAD"
     if target["kind"] == "base":
         ref = git(root, "merge-base", target["ref"], "HEAD")
     files = git(root, "-c", "core.quotePath=false", "ls-files", "--others", "--exclude-standard")
-    return git(root, "-c", "core.quotePath=false", "diff", ref), files.splitlines()
+    diff = git(root, "-c", "core.quotePath=false", "diff", ref, errors="replace")
+    return diff, files.splitlines()
 
 
 def target_label(target):

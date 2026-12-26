@@ -58,6 +58,24 @@ class CrossReviewTests(unittest.TestCase):
         (self.d / "context.md").write_text("依頼原文と確定した仕様")
         self.run_cmd("prompt", str(self.d), "1")
 
+    def test_non_utf8_diff_preserves_readable_text(self):
+        # 文字コードを変えた差分では、削除行と追加行の文字コードが異なる。
+        for encoding in ("shift_jis", "euc_jp"):
+            (self.repo / f"{encoding}.txt").write_text("old 日本語\n", encoding=encoding)
+        MODULE.git(self.repo, "add", "shift_jis.txt", "euc_jp.txt")
+        MODULE.git(self.repo, "-c", "user.name=Test", "-c", "user.email=test@example.com",
+                   "commit", "--no-gpg-sign", "-m", "変換前")
+        for encoding in ("shift_jis", "euc_jp"):
+            (self.repo / f"{encoding}.txt").write_text("new 日本語\n", encoding="utf-8")
+
+        for target in ({"kind": "uncommitted"}, {"kind": "base", "ref": "HEAD"},
+                       {"kind": "commit", "ref": "HEAD"}):
+            with self.subTest(target=target):
+                diff, _ = MODULE.target_diff(self.repo, target)
+                self.assertEqual(diff.count("old \ufffd"), 2)
+                if target["kind"] != "commit":
+                    self.assertEqual(diff.count("+new 日本語"), 2)
+
     def test_claude_readonly_review(self):
         self.prepare_review("claude")
         result = {"summary": "確認済み", "findings": [finding("判定を直す", 1)]}
