@@ -33,14 +33,21 @@ class ClaudeConfigTests(unittest.TestCase):
 
     def test_new_home_gets_single_file(self):
         self.assert_embedded(self.install())
+        for filename in ("SKILL.md", "review.py"):
+            self.assertEqual((self.claude / "skills" / "cross-review" / filename).read_bytes(),
+                             (ROOT / "agent-skills/cross-review" / filename).read_bytes())
 
     def test_old_references_are_replaced_and_own_rules_survive(self):
-        self.claude.mkdir()
+        old = self.claude / "skills/codex-review"
+        old.mkdir(parents=True)
+        (old / "SKILL.md").write_text("old\n")
         (self.claude / "CLAUDE.md").write_text("@RTK.md\n@INPUT.md\n\nMy own rule.\n")
         (self.claude / "RTK.md").write_text("old\n")
         (self.claude / "INPUT.md").write_text("old\n")
         first = self.install()
         self.assert_embedded(first)
+        self.assertFalse(old.exists())
+        self.assertTrue((self.claude / "skills/cross-review/review.py").is_file())
         self.assertIn("My own rule.\n", first)
         self.assertEqual(self.install(), first)
 

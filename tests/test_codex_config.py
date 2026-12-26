@@ -108,6 +108,8 @@ writable_roots = [
         (skills / "my-own-skill/SKILL.md").write_text("mine\n")
         (skills / "docker-compose-ops").mkdir()
         (skills / "docker-compose-ops/stale.md").write_text("old\n")
+        (skills / "codex-review").mkdir()
+        (skills / "codex-review/SKILL.md").write_text("old\n")
         (skills / "git-workflow").mkdir()
         (skills / "git-workflow/SKILL.md").write_text("retired\n")
         env = dict(os.environ, USER="alice", HOME=str(self.base / "wrong-home"),
@@ -140,6 +142,10 @@ writable_roots = [
         self.assertEqual((skills / "my-own-skill/SKILL.md").read_text(), "mine\n")
         self.assertFalse((skills / "docker-compose-ops/stale.md").exists())
         self.assertFalse((skills / "git-workflow").exists())
+        self.assertFalse((skills / "codex-review").exists())
+        for filename in ("SKILL.md", "review.py"):
+            self.assertEqual((skills / "cross-review" / filename).read_bytes(),
+                             (ROOT / "agent-skills/cross-review" / filename).read_bytes())
 
 
 if __name__ == "__main__":

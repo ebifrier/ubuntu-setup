@@ -8,11 +8,12 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
-    "codex_review", ROOT / ".claude/skills/codex-review/review.py")
+    "cross_review", ROOT / "agent-skills/cross-review/review.py")
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
@@ -22,7 +23,7 @@ def finding(title, line, priority=2, file="m.py"):
             "line_start": line, "line_end": line, "body": f"{title} の説明"}
 
 
-class CodexReviewTests(unittest.TestCase):
+class CrossReviewTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -51,6 +52,77 @@ class CodexReviewTests(unittest.TestCase):
     def codex(self, n, *findings, summary="所見"):
         (self.d / f"codex-{n}.json").write_text(
             json.dumps({"summary": summary, "findings": list(findings)}))
+
+    def prepare_review(self, by):
+        self.run_cmd("init", str(self.d), "--uncommitted", "--by", by, "--force")
+        (self.d / "context.md").write_text("依頼原文と確定した仕様")
+        self.run_cmd("prompt", str(self.d), "1")
+
+    def test_claude_readonly_review(self):
+        self.prepare_review("claude")
+        result = {"summary": "確認済み", "findings": [finding("判定を直す", 1)]}
+
+        def run(cmd, **kwargs):
+            self.assertEqual(cmd[:2], ["claude", "-p"])
+            self.assertEqual(kwargs["cwd"], str(self.repo))
+            self.assertIn("--no-session-persistence", cmd)
+            self.assertIn("--strict-mcp-config", cmd)
+            self.assertIn("--restricted", cmd)
+            self.assertEqual(cmd[cmd.index("--permission-mode") + 1], "dontAsk")
+            self.assertEqual(set(cmd[cmd.index("--tools") + 1].split(",")), {"Read", "Glob", "Grep"})
+            self.assertEqual(json.loads(cmd[cmd.index("--json-schema") + 1]), MODULE.SCHEMA)
+            self.assertEqual(cmd[cmd.index("--output-format") + 1], "json")
+            self.assertIn("依頼原文と確定した仕様", kwargs["input"])
+            self.assertIn("+変更後", kwargs["input"])
+            self.assertIn("未追跡.py", kwargs["input"])
+            json.dump({"is_error": False, "structured_output": result}, kwargs["stdout"])
+            return subprocess.CompletedProcess(cmd, 0)
+
+        with patch.object(MODULE, "target_diff", return_value=("+変更後", ["未追跡.py"])), \
+                patch.object(subprocess, "run", run):
+            self.run_cmd("run", str(self.d), "1")
+        self.assertIn("判定を直す", self.run_cmd("parse", str(self.d), "1"))
+        self.run_cmd("set", str(self.d), "1-1", "却下", "--reason", "確認済み")
+        self.assertIn("Claude レビューの結果", self.run_cmd("report", str(self.d)))
+
+    def test_claude_failure_does_not_leave_a_result(self):
+        self.prepare_review("claude")
+        out = self.d / "claude-1.json"
+        ok = {"summary": "所見", "findings": []}
+        for raw in ("invalid", "{}", '{"structured_output":{}}',
+                    json.dumps({"is_error": True, "structured_output": ok}),
+                    json.dumps({"permission_denials": [{"tool_name": "Read"}], "structured_output": ok})):
+            def run(cmd, **kwargs):
+                kwargs["stdout"].write(raw)
+                return subprocess.CompletedProcess(cmd, 0)
+
+            with self.subTest(raw=raw), patch.object(MODULE, "target_diff", return_value=("diff", [])), \
+                    patch.object(subprocess, "run", run):
+                out.write_text(json.dumps(ok))
+                self.assertIn("ログ", self.fails("run", str(self.d), "1"))
+                self.assertFalse(out.exists())
+
+    def test_codex_and_antigravity_review(self):
+        for by in ("codex", "agy"):
+            self.prepare_review(by)
+
+            def run(cmd, **kwargs):
+                self.assertEqual(cmd[0], by)
+                result = {"summary": "所見", "findings": []}
+                if by == "codex":
+                    self.assertEqual(cmd[cmd.index("-s") + 1], "read-only")
+                    Path(cmd[cmd.index("-o") + 1]).write_text(json.dumps(result))
+                else:
+                    self.assertIn("--sandbox", cmd)
+                    self.assertEqual(cmd[cmd.index("--mode") + 1], "plan")
+                    self.assertIn(str(self.d / "target-1.diff"), cmd[-1])
+                    json.dump({"structured_output": result}, kwargs["stdout"])
+                return subprocess.CompletedProcess(cmd, 0)
+
+            with self.subTest(by=by), patch.object(MODULE, "target_diff", return_value=("diff", [])), \
+                    patch.object(subprocess, "run", run):
+                self.run_cmd("run", str(self.d), "1")
+            self.assertIn("指摘 0 件", self.run_cmd("parse", str(self.d), "1"))
 
     def test_init_writes_state_and_schema(self):
         state = json.loads((self.d / "state.json").read_text())

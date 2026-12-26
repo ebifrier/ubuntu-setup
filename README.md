@@ -338,14 +338,14 @@ RTK 本体は先に `install-rtk.sh` で入れておく。
 `agent-skills/` の skill を `<ホーム>/.agents/skills` (Codex のユーザースキル置き場) に
 コピーする。自分で置いた skill は残し、リポジトリにある名前のものだけ入れ替える。
 リポジトリから外した skill (git-workflow / frontend-patterns / security-review /
-e2e-testing / github-ops / postgres-patterns) は残っていれば消す。
+e2e-testing / github-ops / postgres-patterns) と、改名前の codex-review は残っていれば消す。
 管理ポリシーで制限されている権限はこの設定では拡張できない。
 自動レビューは対応する Codex で利用できる。sudo のパスワード認証は別途必要なので、
 依存パッケージの導入時は通常のターミナルで実行する。
 
 ### install-claude-config.sh
 
-`.claude/` 以下 (settings.json / skills / scripts) と `agent-skills/` を
+`.claude/` 以下 (settings.json / scripts) と `agent-skills/` を
 `$HOME/.claude` に配置し、共通指示を `CLAUDE.md` 1 つにまとめる
 (仕組みは「エージェントの共通指示」)。セッション履歴・キャッシュ・認証情報は含めていない。
 `skills/synced` (claude.ai のアカウントから同期されるスキル) は消さずに残す。
@@ -370,8 +370,8 @@ context7 の API キーが要るときは `settings.json` の `env` に足す
 (キー自体はリポジトリに置かないこと)。
 
 以前入れていたプラグイン (joseki / superpowers / typescript-lsp / frontend-design /
-feature-dev / commit-commands) は廃止した。joseki の skill の一部は `agent-skills/` と
-`.claude/skills/` に移してある。このスクリプトはこれらが残っていればアンインストールし、
+feature-dev / commit-commands) は廃止した。joseki の skill の一部は `agent-skills/` に移してある。
+このスクリプトはこれらが残っていればアンインストールし、
 `settings.json` の `enabledPlugins` からも消す。joseki のマーケットプレイスと、
 claude-plugins-official のプラグインを自分で有効にしていなければ
 `extraKnownMarketplaces` の claude-plugins-official の登録も消す。
@@ -464,6 +464,5 @@ config/               # 配置するもの
   .tmux.conf                             # -> $HOME
   RTK.md, INPUT.md, WORKFLOW.md, ORCA.md # エージェントの共通指示
 .claude/              # -> ~/.claude (このリポジトリ自身の設定も兼ねる)
-  skills/                                # Claude 専用の skill (codex-review)
 agent-skills/         # Claude / Codex 共通の skill -> ~/.claude/skills, ~/.agents/skills
 ```

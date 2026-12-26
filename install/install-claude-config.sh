@@ -21,7 +21,7 @@ command -v claude >/dev/null 2>&1 && HAS_CLAUDE=1
 
 mkdir -p "$DEST"
 
-# 廃止したプラグイン。joseki の中身の一部は agent-skills/ と .claude/skills/ に移してある。
+# 廃止したプラグイン。joseki の中身の一部は agent-skills/ に移してある。
 # superpowers は毎セッション指示を差し込むのと feature-dev と役目が被るので、
 # typescript-lsp は typescript-language-server を入れていないので、
 # frontend-design は画面を作る作業がほぼ無いので、
@@ -80,11 +80,10 @@ rm -f "$DEST/rules/context7.md"
 rmdir "$DEST/rules" 2>/dev/null || true
 
 # skills/synced は claude.ai のアカウントから同期されるスキルなので残し、
-# それ以外を入れ替える。agent-skills/ は Codex と共通、.claude/skills/ は Claude 専用。
+# それ以外を入れ替える。agent-skills/ は Codex と共通。
 mkdir -p "$DEST/skills"
 find "${DEST:?}/skills" -mindepth 1 -maxdepth 1 ! -name synced -exec rm -rf {} +
 cp -rf "$ROOT_DIR/agent-skills/." "$DEST/skills/"
-cp -rf "$SRC/skills/." "$DEST/skills/"
 chmod +x "$DEST/scripts/"*.sh
 
 # context7 MCP は以前 joseki が持っていたので、ユーザースコープで登録する。
