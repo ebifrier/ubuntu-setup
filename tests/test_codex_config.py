@@ -121,7 +121,7 @@ writable_roots = [
             outputs.append((agents.read_text(), override.read_text()))
         self.assertEqual(outputs[0], outputs[1])
         for text in outputs[1]:
-            for name in ("INPUT.md", "WORKFLOW.md"):
+            for name in ("INPUT.md", "WORKFLOW.md", "ORCA.md"):
                 self.assertEqual(text.count((ROOT / "config" / name).read_text()), 1)
             self.assertEqual(text.count("# Command output\n"), 1)
             self.assertNotIn("rtk-owned", text)

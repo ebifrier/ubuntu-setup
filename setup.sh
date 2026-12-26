@@ -30,6 +30,7 @@ rtk:install-rtk.sh:rtk (Claude Code / Codex のトークン削減プロキシ)
 codex:install-codex.sh:Codex CLI (OpenAI)
 codex-config:install-codex-config.sh:Codex の開発用権限と共通指示 (AGENTS.md)
 claude-config:install-claude-config.sh:.claude 設定の配置
+antigravity-config:install-antigravity-config.sh:Antigravity の共通指示 (GEMINI.md)
 '
 
 usage() {

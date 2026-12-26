@@ -26,7 +26,7 @@ class ClaudeConfigTests(unittest.TestCase):
         return (self.claude / "CLAUDE.md").read_text()
 
     def assert_embedded(self, text):
-        for name in ("RTK.md", "INPUT.md", "WORKFLOW.md"):
+        for name in ("RTK.md", "INPUT.md", "WORKFLOW.md", "ORCA.md"):
             self.assertEqual(text.count((ROOT / "config" / name).read_text()), 1)
             self.assertNotIn(f"@{name}", text)
             self.assertFalse((self.claude / name).exists())

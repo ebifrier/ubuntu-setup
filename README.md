@@ -4,7 +4,7 @@ The setup file for ubuntu.
 ## 使い方
 
 ```sh
-./setup.sh                # 全部 (wsl -> locale -> packages -> dotfiles -> git -> gh -> awscli -> docker -> nvidia -> pnpm -> claude -> rtk -> codex -> codex-config -> claude-config)
+./setup.sh                # 全部 (wsl -> locale -> packages -> dotfiles -> git -> gh -> awscli -> docker -> nvidia -> pnpm -> claude -> rtk -> codex -> codex-config -> claude-config -> antigravity-config)
 ./setup.sh docker         # 特定のステップだけ
 ./setup.sh docker pnpm    # 複数指定も可 (指定した順に実行)
 ./setup.sh -h             # ステップ一覧
@@ -376,21 +376,32 @@ feature-dev / commit-commands) は廃止した。joseki の skill の一部は `
 claude-plugins-official のプラグインを自分で有効にしていなければ
 `extraKnownMarketplaces` の claude-plugins-official の登録も消す。
 
+### install-antigravity-config.sh
+
+`./setup.sh antigravity-config` で `~/.gemini/GEMINI.md` に共通指示だけを配置する。
+Antigravity 本体のインストールや RTK フックの登録は行わない。
+
 ### エージェントの共通指示
 
-全プロジェクト共通の指示を、Claude は `~/.claude/CLAUDE.md`、Codex は `~/.codex/AGENTS.md` の
-1 ファイルにまとめて書き込む。どちらも次の順に本文を並べる。
+`lib/common.sh` の `write_instructions` が各ファイルに共通指示の本文を埋め込む。
 
-| 内容 | Claude | Codex |
+| エージェント | 配布先 | 共通指示の前に入れる RTK の説明 |
 | --- | --- | --- |
-| RTK の使い方 | `config/RTK.md` | `rtk init` が作る `<CODEX_HOME>/RTK.md` |
-| 音声入力の誤変換の補正 | `config/INPUT.md` | 同じ |
-| 作業の進め方 | `config/WORKFLOW.md` | 同じ |
+| Claude Code | `~/.claude/CLAUDE.md` | `config/RTK.md` |
+| Codex | `~/.codex/AGENTS.md` | `rtk init` が作る `<CODEX_HOME>/RTK.md` |
+| Antigravity | `~/.gemini/GEMINI.md` | なし |
 
-Codex は `@` の参照を展開せず、参照だけでは読まれないことがあるので、本文を入れる。
-本文はマーカー行で囲み、流し直すとその中だけが差し替わる (外に自分で書いた行は残る)。
-直すときは `config/` の側を編集して `./setup.sh codex-config claude-config` を流す。
-以前の版が足した `@RTK.md`・`@INPUT.md` の参照と、配っていたファイルは消す。
+音声入力の補正は [INPUT.md](config/INPUT.md)、全プロジェクトの作業規則は
+[WORKFLOW.md](config/WORKFLOW.md)、Orca の手順は [ORCA.md](config/ORCA.md) が正本。
+3 つとも常に配り、Git リポジトリ直下に `orca.yaml` がある場合だけ Orca の節を適用する。
+作業ごとにワークスペースを分け、報告時に作業ブランチへコミットする。
+main への合流は毎回明示指示を待ち、プロジェクトの基準で直接・PR自動・PR手動を選ぶ。
+基準がなければ PR手動にする。
+
+正本を編集したら `./setup.sh codex-config claude-config antigravity-config` で再配置する
+(Claude と Codex は設定や skill も更新する)。
+マーカー内の本文を差し替え、外に書いた利用者の指示は残す。
+Claude と Codex は以前の版が足した `@RTK.md`・`@INPUT.md` の参照も取り除く。
 
 ### lib/common.sh
 
@@ -451,7 +462,7 @@ install/install-*.sh  # ステップごとの本体
 lib/common.sh         # 共通処理 (メッセージ / apt / .bashrc)
 config/               # 配置するもの
   .tmux.conf                             # -> $HOME
-  RTK.md, INPUT.md, WORKFLOW.md          # 共通指示 -> ~/.claude/CLAUDE.md, ~/.codex/AGENTS.md
+  RTK.md, INPUT.md, WORKFLOW.md, ORCA.md # エージェントの共通指示
 .claude/              # -> ~/.claude (このリポジトリ自身の設定も兼ねる)
   skills/                                # Claude 専用の skill (codex-review)
 agent-skills/         # Claude / Codex 共通の skill -> ~/.claude/skills, ~/.agents/skills
