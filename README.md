@@ -392,11 +392,20 @@ Antigravity 本体のインストールや RTK フックの登録は行わない
 | Antigravity | `~/.gemini/GEMINI.md` | なし |
 
 音声入力の補正は [INPUT.md](config/INPUT.md)、全プロジェクトの作業規則は
-[WORKFLOW.md](config/WORKFLOW.md)、Orca の手順は [ORCA.md](config/ORCA.md) が正本。
-3 つとも常に配り、Git リポジトリ直下に `orca.yaml` がある場合だけ Orca の節を適用する。
-作業ごとにワークスペースを分け、報告時に作業ブランチへコミットする。
+[WORKFLOW.md](config/WORKFLOW.md)、Orca の運用方針は [ORCA.md](config/ORCA.md) が正本。
+3 つとも常に配る。
+
+Orca ではプロジェクトの担当 Bot が相談から結果報告までの窓口になる。
+リポジトリ外の Bot ホームでも `orca.yaml` は不要。
+Bot は成果物ごとに Item で進捗と判断を管理し、新規の実装は子ワークスペースのワーカーに任せる。
+修正・再検査・合流には原則として同じ担当と作業場所を使う。
+
+ワークスペースと合流の規則は、担当 Bot のあるプロジェクトでの Orca 上の Git 作業と、
+ルートに `orca.yaml` がある Git リポジトリに適用する。
+main の通常チャットからの変更依頼は担当 Bot に、担当 Bot がなければ独立したワークスペースに引き継ぐ。
+実装担当が報告前に検査し、作業ブランチに目的別にコミットする。
 main への合流は毎回明示指示を待ち、プロジェクトの基準で直接・PR自動・PR手動を選ぶ。
-基準がなければ PR手動にする。
+基準がなければ PR手動にする。作業中の任意レビューとは別に、PR 作成前の AI レビューは必須。
 
 Claude と Codex に共通の [cross-review](agent-skills/cross-review/SKILL.md) を配る。
 レビュー役は Codex で実装したら Claude、Claude で実装したら Codex とし、
