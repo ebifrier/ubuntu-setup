@@ -4,7 +4,7 @@ The setup file for ubuntu.
 ## 使い方
 
 ```sh
-./setup.sh                # 全部 (wsl -> locale -> packages -> dotfiles -> git -> gh -> awscli -> docker -> nvidia -> pnpm -> claude -> rtk -> codex -> codex-config -> claude-config -> antigravity-config)
+./setup.sh                # 全部 (wsl -> locale -> packages -> dotfiles -> git -> gh -> awscli -> docker -> nvidia -> pnpm -> claude -> rtk -> codex -> orca-server -> codex-config -> claude-config -> antigravity-config)
 ./setup.sh docker         # 特定のステップだけ
 ./setup.sh docker pnpm    # 複数指定も可 (指定した順に実行)
 ./setup.sh -h             # ステップ一覧
@@ -298,6 +298,49 @@ Ubuntu 24.04 以降は AppArmor が非特権の user namespace を制限して�
 `apparmor_parser` が無い環境 (WSL や LXC など) ではこの手順は飛ばす。
 
 初回はログインが必要なので `codex` を起動してブラウザの指示に従う。
+
+### install-orca-server.sh
+
+[Orca](https://orca.dev) のサーバー単体版を公式の GitHub Releases から入れる。
+手元の Orca (デスクトップ / モバイル) から繋ぐと、ターミナルやエージェントが
+このマシンで動く。デスクトップ版の `.deb` と違い、GTK や X11 は要らない。
+
+```sh
+install/install-orca-server.sh             # 最新版
+install/install-orca-server.sh 1.4.324     # バージョン指定
+install/install-orca-server.sh --service   # 入れて常駐させる
+```
+
+`/opt/orca-server` に入り、`/usr/local/bin/orca-ide` から辿れる
+(Linux でのコマンド名は `orca` ではなく `orca-ide`)。取得したファイルは
+同じリリースのチェックサムと照合する。流し直すと最新に上がり、常駐中なら
+サービスを止めて差し替えてから起動し直す。
+
+**常駐は `--service` を付けたときだけ。** サーバーは既定で全インターフェースの
+ポート 6768 で待ち受けるので、`all` では本体を入れるだけにしている。
+`--service` は linger を有効にして、systemd のユーザーサービス
+`orca-serve.service` を登録する。後ろに書いた引数は
+`orca-ide serve service install` にそのまま渡る。
+
+```sh
+install/install-orca-server.sh --service --bind 100.64.1.20   # Tailscale だけで待ち受ける
+orca-ide serve service status                                 # 状態
+orca-ide serve service uninstall                              # 常駐をやめる
+```
+
+登録は毎回作り直すので、`--service` を流し直すときは同じ引数を付ける。
+サービスの `PATH` には `~/.local/bin` と pnpm の `bin` を入れてあり、
+`claude` / `codex` / `node` はそこから見つかる。
+
+手元の Orca とは、サーバー側で出したリンクを **Settings → Remote Orca Servers →
+Add server** に貼って繋ぐ。リンクはパスワードと同じ扱いにする。
+
+```sh
+orca-ide pair --address <サーバーの IP>
+```
+
+Orca のリモートサーバー機能はベータ版で、ポートをインターネットに直接公開しない。
+Tailscale や LAN の中で使う。
 
 ### install-codex-config.sh
 
