@@ -391,11 +391,14 @@ e2e-testing / github-ops / postgres-patterns) と、改名前の codex-review �
 `.claude/` 以下 (settings.json / scripts) と `agent-skills/` を
 `$HOME/.claude` に配置し、共通指示を `CLAUDE.md` 1 つにまとめる
 (仕組みは「エージェントの共通指示」)。セッション履歴・キャッシュ・認証情報は含めていない。
-`skills/synced` (claude.ai のアカウントから同期されるスキル) は消さずに残す。
+skill はリポジトリにある名前のものだけ入れ替え、リポジトリから外したものは消す。
+`skills/synced` (claude.ai のアカウントから同期されるスキル) や Orca が置いた skill、
+自分で置いた skill は残す。
 以前配っていた `rules/context7.md` は context7 MCP の instructions と
 `context7-mcp` skill に中身が被るので廃止した。残っていれば消す。
 `settings.json` は既存のものにリポジトリ側を重ねてマージする
 (キーが被ればリポジトリ側が勝ち、配列は丸ごと置き換わる)。
+`hooks` だけはリポジトリが配るコマンドのみを入れ替え、Orca などが登録したフックは残す。
 
 `settings.json` には rtk の `PreToolUse` フック (`rtk hook claude`) の登録も
 入っているので、rtk 本体は `install-rtk.sh` で入れておく。

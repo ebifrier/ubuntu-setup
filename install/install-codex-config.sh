@@ -35,19 +35,7 @@ fi
 /usr/bin/python3 "$ROOT_DIR/lib/codex-config.py" "$CODEX_DIR" "$USER_HOME"
 
 # Claude と共通の skill を Codex のユーザースキル置き場に入れる。
-# 利用者が自分で置いた skill は残し、リポジトリにある名前のものだけ入れ替える。
-SKILLS_DIR="$USER_HOME/.agents/skills"
-mkdir -p "$SKILLS_DIR"
-# リポジトリから外した skill は名前を挙げて消す。
-for _name in git-workflow frontend-patterns security-review e2e-testing github-ops \
-    postgres-patterns codex-review; do
-    rm -rf "${SKILLS_DIR:?}/$_name"
-done
-for _skill in "$ROOT_DIR"/agent-skills/*/; do
-    _name=$(basename "$_skill")
-    rm -rf "${SKILLS_DIR:?}/$_name"
-    cp -rf "$_skill" "$SKILLS_DIR/$_name"
-done
+install_skills "$USER_HOME/.agents/skills"
 
 # フックの登録 (hooks.json) と Codex 用の RTK.md の生成は rtk に任せる。Claude 用フックには触れない。
 # RTK のグローバル初期化にも同じユーザーと CODEX_HOME を渡す。

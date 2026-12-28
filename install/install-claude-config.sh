@@ -54,12 +54,24 @@ rm -f "$DEST/RTK.md" "$DEST/INPUT.md"
 # settings.json は claude 側でも書き足される (autoMode, modelSettings など) ので、
 # 既存のものにリポジトリ側を重ねる。キーが被ればリポジトリ側が勝つ。
 # 配列は要素ごとではなく丸ごと置き換わる。
+# ただし hooks は Orca なども登録するので、リポジトリが配るコマンド
+# (廃止した rtk-rewrite.sh を含む) だけを入れ替え、ほかのフックは残す。
 # 重ねるだけでは消えないので、廃止したプラグインの登録はここで消す。
 # claude-plugins-official のプラグインを自分で有効にしていなければ、
 # 以前リポジトリが足していたマーケットプレイスの登録も消す。
 if [ -f "$DEST/settings.json" ]; then
     _tmp="$DEST/settings.json.tmp"
-    jq -s --arg retired "$RETIRED_PLUGINS" '.[0] * .[1]
+    jq -s --arg retired "$RETIRED_PLUGINS" '
+        def commands: [.[]?[]?.hooks[]?.command];
+        (.[0].hooks // {}) as $old | (.[1].hooks // {}) as $new
+        | (($new | commands) + ["bash $HOME/.claude/hooks/rtk-rewrite.sh"]) as $managed
+        | .[0] * .[1]
+        | .hooks = (reduce ($old | keys_unsorted[]) as $event ($new;
+            ([$old[$event][]
+                | (.hooks | length) as $count
+                | .hooks |= map(select(.command as $c | $managed | index([$c]) | not))
+                | select((.hooks | length) > 0 or $count == 0)]) as $kept
+            | if ($kept | length) > 0 then .[$event] = (.[$event] // []) + $kept else . end))
         | reduce ($retired | split("\n")[]) as $id (.; del(.enabledPlugins[$id]))
         | del(.extraKnownMarketplaces.joseki)
         | if any(.enabledPlugins // {} | keys[]; endswith("@claude-plugins-official"))
@@ -79,11 +91,9 @@ cp -rf "$SRC/scripts" "$DEST/"
 rm -f "$DEST/rules/context7.md"
 rmdir "$DEST/rules" 2>/dev/null || true
 
-# skills/synced は claude.ai のアカウントから同期されるスキルなので残し、
-# それ以外を入れ替える。agent-skills/ は Codex と共通。
-mkdir -p "$DEST/skills"
-find "${DEST:?}/skills" -mindepth 1 -maxdepth 1 ! -name synced -exec rm -rf {} +
-cp -rf "$ROOT_DIR/agent-skills/." "$DEST/skills/"
+# agent-skills/ は Codex と共通。claude.ai から同期される skills/synced や、
+# Orca が置く orca-cli / orchestration には触れない。
+install_skills "$DEST/skills"
 chmod +x "$DEST/scripts/"*.sh
 
 # context7 MCP は以前 joseki が持っていたので、ユーザースコープで登録する。

@@ -239,6 +239,24 @@ export PATH
 BLOCK
 }
 
+# ------------------------------------------------------- エージェントの skill
+
+# install_skills <配置先>
+# リポジトリにある名前の skill だけを入れ替え、利用者や Orca が置いたものは残す。
+install_skills() {
+    mkdir -p "$1"
+    # リポジトリから外した skill は名前を挙げて消す。
+    for _name in git-workflow frontend-patterns security-review e2e-testing github-ops \
+        postgres-patterns codex-review; do
+        rm -rf "${1:?}/$_name"
+    done
+    for _skill in "$ROOT_DIR"/agent-skills/*/; do
+        _name=$(basename "$_skill")
+        rm -rf "${1:?}/$_name"
+        cp -rf "$_skill" "$1/$_name"
+    done
+}
+
 # ------------------------------------------------------- エージェントの共通指示
 
 # write_instructions <配置先> [RTK の本文ファイル]
